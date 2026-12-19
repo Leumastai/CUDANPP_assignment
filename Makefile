@@ -1,63 +1,56 @@
 ################################################################################
-# Copyright (c) 2019, NVIDIA CORPORATION. All rights reserved.
-#
-# Redistribution and use in source and binary forms, with or without
-# modification, are permitted provided that the following conditions
-# are met:
-#  * Redistributions of source code must retain the above copyright
-#    notice, this list of conditions and the following disclaimer.
-#  * Redistributions in binary form must reproduce the above copyright
-#    notice, this list of conditions and the following disclaimer in the
-#    documentation and/or other materials provided with the distribution.
-#  * Neither the name of NVIDIA CORPORATION nor the names of its
-#    contributors may be used to endorse or promote products derived
-#    from this software without specific prior written permission.
-#
-# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS ``AS IS'' AND ANY
-# EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
-# PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR
-# CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
-# EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
-# PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
-# PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
-# OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-# (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-#
-################################################################################
-#
-# Makefile project only supported on Mac OS X and Linux Platforms)
-#
+# Makefile for CUDA NPP Cartoon Image Processing
 ################################################################################
 
-# Define the compiler and flags
-NVCC = /usr/local/cuda/bin/nvcc
-CXX = g++
-CXXFLAGS = -std=c++11 -I/usr/local/cuda/include -Iinclude
-LDFLAGS = -L/usr/local/cuda/lib64 -lcudart -lnppc -lnppial -lnppicc -lnppidei -lnppif -lnppig -lnppim -lnppist -lnppisu -lnppitc
+# Path to CUDA Toolkit
+CONDA_CUDA ?= /home/alijoe/anaconda3/lib/python3.12/site-packages/nvidia/cu13
+NVCC = $(CONDA_CUDA)/bin/nvcc
 
-# Define directories
-SRC_DIR = src
-BIN_DIR = bin
+# Compilation Flags
+CXXFLAGS = -std=c++17 -O3 -diag-suppress 611
+INCLUDES = -Iinclude -I$(CONDA_CUDA)/include -I/usr/include $(shell pkg-config --cflags opencv4)
+LDFLAGS  = -L$(CONDA_CUDA)/lib -L/usr/lib64 \
+           -lcudart -lnppc -lnppisu -lnppif -lnppig -lnppicc -lnppial -lnppidei -lnppist \
+           $(shell pkg-config --libs opencv4)
+
+# Directories
+SRC_DIR  = src
+BIN_DIR  = bin
 DATA_DIR = data
-LIB_DIR = lib
+OUTPUT_DIR = $(DATA_DIR)/output
 
-# Define the default rule
+# Target executable
+TARGET = $(BIN_DIR)/cartoonNPP
+SRC    = $(SRC_DIR)/cartoonNPP.cu
+
+.PHONY: all clean run run-all help
+
 all: $(TARGET)
 
-# Rule for building the target executable
 $(TARGET): $(SRC)
-	mkdir -p $(BIN_DIR)
-	$(NVCC) $(CXXFLAGS) $(SRC) -o $(TARGET) $(LDFLAGS)
+	@mkdir -p $(BIN_DIR)
+	@echo "Building $@ with NVCC from $(CONDA_CUDA)..."
+	$(NVCC) $(CXXFLAGS) $(INCLUDES) $(SRC) -o $(TARGET) $(LDFLAGS)
+	@echo "Build complete: $(TARGET)"
 
-# Clean up
+# Run on default image (Lena.png)
+run: $(TARGET)
+	@mkdir -p $(OUTPUT_DIR)
+	./$(TARGET) --input $(DATA_DIR)/Lena.png --output $(OUTPUT_DIR) --benchmark
+
+# Run batch processing on all images in data/ (Lena + face database)
+run-all: $(TARGET)
+	@mkdir -p $(OUTPUT_DIR)
+	./$(TARGET) --all --output $(OUTPUT_DIR) --benchmark
+
 clean:
+	@echo "Cleaning binaries..."
 	rm -rf $(BIN_DIR)/*
 
-# Help command
 help:
-	@echo "Available make commands:"
-	@echo "  make        - Build the project."
-	@echo "  make clean  - Clean up the build files."
-	@echo "  make help   - Display this help message."
+	@echo "Available make targets:"
+	@echo "  make         - Build the cartoonNPP application"
+	@echo "  make run     - Run cartoon processing on Lena.png with benchmarking"
+	@echo "  make run-all - Run batch cartoon processing on all images in data/"
+	@echo "  make clean   - Remove compiled binaries in bin/"
+	@echo "  make help    - Display this help message"

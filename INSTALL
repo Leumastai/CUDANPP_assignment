@@ -1,0 +1,61 @@
+# Installation & Execution Guide
+
+## Prerequisites
+
+1. **NVIDIA CUDA Toolkit 12.x / 13.x**
+   The project is preconfigured to use the CUDA installation specified in `CONDA_CUDA`:
+   ```bash
+   CONDA_CUDA=/home/alijoe/anaconda3/lib/python3.12/site-packages/nvidia/cu13
+   ```
+   Ensure `nvcc` and the CUDA runtime libraries are available.
+
+2. **NVIDIA Performance Primitives (NPP)**
+   Ensure NPP headers (`npp.h`, `nppi.h`, `nppcore.h`, `nppdefs.h`) and libraries (`libnppc`, `libnppisu`, `libnppif`, `libnppig`, `libnppicc`, `libnppial`, `libnppidei`, `libnppist`) are installed (typically under `/usr/include` and `/usr/lib64`).
+
+3. **OpenCV 4**
+   OpenCV 4 C++ development headers and libraries are required for image I/O:
+   ```bash
+   pkg-config --cflags --libs opencv4
+   ```
+
+## Building the Application
+
+To build the executable `bin/cartoonNPP`:
+
+```bash
+make
+```
+
+To clean previous build artifacts:
+
+```bash
+make clean
+```
+
+## Running the Application
+
+### 1. Default Run (Lena.png)
+```bash
+make run
+# or
+./run.sh
+```
+This processes `data/Lena.png` and saves `data/output/Lena_cartoon.png`.
+
+### 2. Batch Run (All Images)
+```bash
+make run-all
+# or
+./run.sh --all
+```
+This recursively processes `Lena.png` and all face images in `data/faces/`, preserving folder structure in `data/output/`.
+
+### 3. Custom Input and Tuning
+```bash
+./bin/cartoonNPP --input data/faces/an2i/an2i_straight_neutral_open.pgm \
+                 --output data/output/custom_face.pgm \
+                 --threshold 75.0 \
+                 --levels 6 \
+                 --edge-thickness 2 \
+                 --benchmark
+```
